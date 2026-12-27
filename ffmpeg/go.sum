@@ -1,0 +1,6 @@
+github.com/avsuite-go/kernels/base v0.0.0-20261227120216-6857dbf13264 h1:SkmMXNHJDWyGdH6E/VgITQvWZb7ybwbax1/R+rw4hZc=
+github.com/avsuite-go/kernels/base v0.0.0-20261227120216-6857dbf13264/go.mod h1:GUQsAyMk6SrxIDCVIRuUPuOzYmv8D/+X+WSfk8PQn6g=
+github.com/avsuite-go/kernels/dav1d v0.0.0-20261227120216-6857dbf13264 h1:BUpCtgY/ynt0IY8Wv/+AZLQEBg5f1QbVp3XeFS/ptrE=
+github.com/avsuite-go/kernels/dav1d v0.0.0-20261227120216-6857dbf13264/go.mod h1:rsjVtFC595a+ddC+BziLaoMfXWhadmL2N1Kp1jIFdns=
+golang.org/x/sys v0.51.0 h1:GiQbI5SIsPK6ijvHbEJTccHfVpu1NeUOzk2I0ojkU/s=
+golang.org/x/sys v0.51.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=

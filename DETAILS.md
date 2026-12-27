@@ -110,6 +110,10 @@ Add `M=base` to use only one module, and `ASM=0` to remove the assembly code. Se
 
 Each module has its own tags, such as `base/v0.1.0`. Go keeps a published version for all time, so do not move a tag.
 
+Before the first tag, `go get` gives a version that has the date and the commit. The `go.mod` files of the other modules use such versions. After you change `base` or `dav1d` and merge, set the new version in the modules that need it.
+
+To make a release:
+
 1. Tag `base` and then `dav1d`.
 2. Set these versions in the `go.mod` files of the other modules, and run `GOWORK=off go mod tidy` in each one.
 3. Merge this change, and then tag `ffmpeg` and `magick`.
