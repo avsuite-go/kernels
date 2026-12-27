@@ -7,9 +7,3 @@ use (
 	./magick
 	./tools
 )
-
-// These versions do not exist before the first release.
-replace (
-	github.com/avsuite-go/kernels/base v0.1.0 => ./base
-	github.com/avsuite-go/kernels/dav1d v0.1.0 => ./dav1d
-)
