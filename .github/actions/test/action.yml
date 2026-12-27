@@ -1,0 +1,31 @@
+name: Test a module
+description: Examine and test the packages of one module, on this processor and as WebAssembly.
+inputs:
+  module:
+    description: The directory of the module.
+    required: true
+  packages:
+    description: The packages to test, with a space between them.
+    required: true
+  wasm:
+    description: Set to "true" to test the packages as WebAssembly also.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        MODULE: ${{ inputs.module }}
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        read -ra packages <<< "$PACKAGES"
+        go vet "${packages[@]}"
+        go test "${packages[@]}"
+    - if: inputs.wasm == 'true'
+      shell: bash
+      env:
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        read -ra packages <<< "$PACKAGES"
+        GOOS=js GOARCH=wasm go vet "${packages[@]}"
+        GOOS=js GOARCH=wasm go test -exec "$PWD/scripts/wasm-exec.sh" "${packages[@]}"
