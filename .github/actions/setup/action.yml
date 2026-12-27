@@ -1,0 +1,41 @@
+name: Set up Go
+description: Install the pinned Go version and restore the build cache.
+inputs:
+  level:
+    description: Use default for the vector code and the assembly code, purego for only the vector code, or noexperiment for only the assembly code.
+    default: default
+  module:
+    description: The module to test. Each module has its own cache.
+    default: tools
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go.work
+        # The cache below is separate for each module and level, which the cache of this action does not support.
+        cache: false
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cache/go-build
+          ~/go/pkg/mod
+        key: go-${{ github.job }}-${{ inputs.module }}-${{ runner.os }}-${{ runner.arch }}-${{ inputs.level }}-${{ hashFiles('go.work', '**/go.sum') }}-${{ github.sha }}
+        restore-keys: |
+          go-${{ github.job }}-${{ inputs.module }}-${{ runner.os }}-${{ runner.arch }}-${{ inputs.level }}-
+    - shell: bash
+      env:
+        LEVEL: ${{ inputs.level }}
+      run: |
+        experiment=simd flags=
+        case "$LEVEL" in
+          default) ;;
+          purego) flags=-tags=purego ;;
+          noexperiment) experiment= ;;
+          *) echo "The level $LEVEL does not exist." >&2; exit 1 ;;
+        esac
+        {
+          echo "GOEXPERIMENT=$experiment"
+          echo "GOFLAGS=$flags"
+          echo "CGO_ENABLED=0"
+        } >> "$GITHUB_ENV"

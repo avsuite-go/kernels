@@ -1,0 +1,50 @@
+# Build and test the full project after each merge.
+name: Main
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  select:
+    name: List all packages
+    runs-on: ubuntu-24.04
+    outputs:
+      modules: ${{ steps.all.outputs.modules }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Check the format, the rules for modules and the instructions
+        run: make check
+      - id: all
+        run: go run ./tools/cmd/affected | tee -a "$GITHUB_OUTPUT"
+      - name: Build for Windows and macOS
+        run: |
+          GOOS=windows GOARCH=amd64 make build
+          GOOS=darwin GOARCH=arm64 make build
+
+  test:
+    name: Test ${{ matrix.module.name }} (${{ matrix.runner }}, ${{ matrix.level }})
+    needs: select
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        module: ${{ fromJSON(needs.select.outputs.modules) }}
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        level: [default, purego, noexperiment]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          level: ${{ matrix.level }}
+          module: ${{ matrix.module.name }}
+      - uses: ./.github/actions/test
+        with:
+          module: ${{ matrix.module.name }}
+          packages: ${{ matrix.module.packages }}
+          wasm: ${{ matrix.module.name != 'tools' && matrix.runner == 'ubuntu-24.04' && matrix.level == 'default' }}

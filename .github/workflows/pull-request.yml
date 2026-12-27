@@ -1,0 +1,76 @@
+# Test only the packages that a pull request can break.
+name: Pull request
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  select:
+    name: Select packages
+    runs-on: ubuntu-24.04
+    outputs:
+      modules: ${{ steps.affected.outputs.modules }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Check the format, the rules for modules and the instructions
+        run: make check
+      - name: Find the affected packages
+        id: affected
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: go run ./tools/cmd/affected "$BASE" | tee -a "$GITHUB_OUTPUT"
+
+  test:
+    name: Test ${{ matrix.module.name }} (${{ matrix.runner }}, ${{ matrix.level }})
+    needs: select
+    if: needs.select.outputs.modules != '[]'
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        module: ${{ fromJSON(needs.select.outputs.modules) }}
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        level: [default, purego, noexperiment]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          level: ${{ matrix.level }}
+          module: ${{ matrix.module.name }}
+      - uses: ./.github/actions/test
+        with:
+          module: ${{ matrix.module.name }}
+          packages: ${{ matrix.module.packages }}
+          wasm: ${{ matrix.module.name != 'tools' && matrix.runner == 'ubuntu-24.04' && matrix.level == 'default' }}
+
+  # A skipped matrix job does not report its expanded names, so this job reports one result for all jobs.
+  passed:
+    name: CI passed
+    needs: [select, test]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check the results
+        env:
+          SELECT: ${{ needs.select.result }}
+          TEST: ${{ needs.test.result }}
+          MODULES: ${{ needs.select.outputs.modules }}
+        run: |
+          echo "select: $SELECT, test: $TEST"
+          test "$SELECT" = success || exit 1
+          # The test job can be skipped only when no package is affected.
+          if test "$MODULES" = "[]"; then
+            test "$TEST" = skipped
+          else
+            test "$TEST" = success
+          fi
